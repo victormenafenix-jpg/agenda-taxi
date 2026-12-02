@@ -6,7 +6,7 @@
 const AERX=/aeropuerto|airport|acu[ñn]a\s*ongay/i;window.__E=[];window.addEventListener('error',function(e){__E.push((e.message||'error')+' @'+String(e.filename||'').split('/').pop()+':'+(e.lineno||''))});window.addEventListener('unhandledrejection',function(e){__E.push('promesa: '+((e.reason&&e.reason.message)||e.reason))});
 setTimeout(function(){var d=document.getElementById('app');if(d&&!d.innerHTML.trim()){d.innerHTML='<div style="padding:16px;font-family:sans-serif"><b>⏳ Está tardando en cargar.</b><br>Puede ser la señal de internet. Toca Recargar. Si sigue igual, toma captura y mándala:<pre style="white-space:pre-wrap;color:#c00;font-size:13px">'+(__E.join('\n')||'(sin error)')+'\n'+location.href+'\n'+navigator.userAgent+'</pre><button onclick="location.reload(true)" style="font-size:18px;padding:10px 16px">🔄 Recargar</button></div>'}},15000)</script>
 <script>/* 🔄 Versión: si hay una agenda nueva publicada, se recarga sola (la app de Android y los celulares no se quedan con la vieja) */
-window.APPV='208';(function(){if(location.protocol=='file:')return;async function chk(){try{const r=await fetch('/ver.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j.v||j.v===window.APPV)return;
+window.APPV='209';(function(){if(location.protocol=='file:')return;async function chk(){try{const r=await fetch('/ver.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j.v||j.v===window.APPV)return;
 const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.value)return;if(window.S&&(S.form||S.ext||S.asg))return;
 let k;try{k=sessionStorage.getItem('recargaV')}catch(e){}if(k===j.v)return;try{sessionStorage.setItem('recargaV',j.v)}catch(e){}location.reload()}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});setInterval(chk,600000);setTimeout(chk,4000)})();</script>
@@ -3448,7 +3448,9 @@ ${f('nota','📝 Nota para el taxista (opcional)',s.nota)}
 </div>
 <details style="margin:10px 0"><summary style="cursor:pointer;font-weight:700">⚙️ Más opciones <span class="mu">(minutos antes, comisión, aeropuerto…)</span></summary>
 ${f('min_antes','Minutos antes de llegar',s.min_antes,'number')}
-<div class="g"><div><label>Comisión</label><select id="comision_tipo"><option value="porcentaje"${s.comision_tipo=='porcentaje'?' selected':''}>% del costo</option><option value="fijo"${s.comision_tipo=='fijo'?' selected':''}>Monto fijo $</option></select></div><div>${f('comision_valor','Valor',s.comision_valor,'number')}</div></div>
+<input type="hidden" id="comision_tipo" value="${s.comision_tipo=='fijo'?'fijo':'porcentaje'}">
+<label style="background:#eef7ee;color:#1b5e20;border-radius:10px;padding:8px 10px;display:flex;align-items:center;gap:8px"><input type="checkbox" id="comision_fija_chk"${s.comision_tipo=='fijo'?' checked':''} style="width:auto" onchange="$('comision_tipo').value=this.checked?'fijo':'porcentaje';$('comision_valor_box').hidden=!this.checked;if(!this.checked){$('comision_valor').value=(S.g&&S.g.comision_default)||10}else if(!$('comision_valor').value){$('comision_valor').value=50}"> 💰 <b>Monto fijo</b>: en vez de cobrar % de comisión, tú dices cuánto te debe pagar</label>
+<div id="comision_valor_box"${s.comision_tipo=='fijo'?'':' hidden'}>${f('comision_valor','¿Cuánto te debe pagar por este servicio?',s.comision_valor,'number')}</div>
 <label>IVA sobre la comisión</label><select id="comision_iva"><option value="0">Sin IVA</option><option value="16"${s.comision_iva==16?' selected':''}>IVA 16%</option></select>
 <label><input type="checkbox" id="aeropuerto"${s.aeropuerto?' checked':''} style="width:auto" onchange="S.aerAuto=false"> ✈️ Sale del aeropuerto (solo taxis con placas federales)</label>
 <label><input type="checkbox" id="especial"${s.especial?' checked':''} style="width:auto"> Especial (aeropuerto, Tren Maya, carretera)</label>
@@ -3557,7 +3559,7 @@ tarVis();rsm();toast('🚴 Ironman pre-llenado · $'+tot.toLocaleString('es-MX')
 function tarVis(){const w=$('tar_wrap');if(!w)return;const x=(($('ubic')||{}).value||'')+' '+(($('destino')||{}).value||'');w.hidden=!((AERX.test(x)||/tren maya/i.test(x))||($('tar')&&$('tar').value))}
 function aplT(){const t=S.T.find(x=>x.id==$('tar').value);if(!t)return;
 $('destino').value=t.nombre;$('costo').value=$('factura').checked&&t.precio_factura?t.precio_factura:t.precio;
-$('comision_tipo').value=t.comision_tipo;$('comision_valor').value=t.comision_valor;$('especial').checked=t.especial}
+$('comision_tipo').value=t.comision_tipo;$('comision_valor').value=t.comision_valor;$('especial').checked=t.especial;if($('comision_fija_chk')){$('comision_fija_chk').checked=t.comision_tipo=='fijo';$('comision_valor_box').hidden=t.comision_tipo!='fijo'}}
 const GKEY='AIzaSyCzDGvnfFkSMoQrfWOAUMk8yU3wPSjE0BI';
 function ptoRuta(txt,maps){txt=(txt||'').trim();maps=maps||'';
 const m=maps.match(/[?&](?:q|query|destination)=(-?\d+\.\d+),(-?\d+\.\d+)/)||maps.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/)||maps.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/);
@@ -3611,7 +3613,7 @@ const parTxt=(S.PAR||[]).map(p=>p.t||'').join(' ');
 const txt=($('ubic').value+' '+parTxt+' '+$('destino').value).toLowerCase(),aer=$('aeropuerto').checked||AERX.test(txt);
 const fo0=!!($('foraneo')&&$('foraneo').checked),fija=fo0?null:((aer?S.T.find(t=>/aeropuerto/i.test(t.nombre)):null)||(/tren maya/.test(txt)?S.T.find(t=>/tren maya/i.test(t.nombre)):null)||(!(S.PAR||[]).length&&(hotAdo($('ubic').value,$('destino').value)||esAdo($('ubic').value)&&!esAdo($('destino').value))?S.T.find(t=>/(^|[^a-z])ado([^a-z]|$)/i.test(t.nombre)):null));
 const hasPar=(S.PAR||[]).length>0,fijaEnPar=hasPar&&fija?fija:null;
-if(fo0&&$('tar')&&$('tar').value){$('tar').value='';$('especial').checked=false;$('comision_tipo').value='porcentaje';$('comision_valor').value=(S.g&&S.g.comision_default)||10;if(+$('costo').value===S.autoC)$('costo').value=''}
+if(fo0&&$('tar')&&$('tar').value){$('tar').value='';$('especial').checked=false;$('comision_tipo').value='porcentaje';$('comision_valor').value=(S.g&&S.g.comision_default)||10;if($('comision_fija_chk')){$('comision_fija_chk').checked=false;$('comision_valor_box').hidden=true}if(+$('costo').value===S.autoC)$('costo').value=''}
 const prog=!$('expres').checked&&!$('especial').checked&&!aer,fo=!!($('foraneo')&&$('foraneo').checked),pc=tarifa(k,prog,false),pf=tarifa(k,false,true),fA=fo&&aer&&!(S.PAR||[]).length?S.T.find(t=>/aeropuerto/i.test(t.nombre)&&+t.precio):null,kF=fA?kmFueraPoly(S.poly):null,pA=fA&&kF!=null?aerFoP(fA,kF):0,p=fo?(pA||pf):pc;
 const fp=fija?fijaP(fija,k):0;// Si hay paradas y tarifa fija en alguna parada/destino: cobrar tramo cotizado + tarifa fija
 const fijaIdx=fijaEnPar?(S.PAR||[]).findIndex(p=>AERX.test(p.t||'')||/tren maya/i.test(p.t||'')):- 1;
