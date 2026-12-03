@@ -6,8 +6,10 @@
 const AERX=/aeropuerto|airport|acu[ñn]a\s*ongay/i;window.__E=[];window.addEventListener('error',function(e){__E.push((e.message||'error')+' @'+String(e.filename||'').split('/').pop()+':'+(e.lineno||''))});window.addEventListener('unhandledrejection',function(e){__E.push('promesa: '+((e.reason&&e.reason.message)||e.reason))});
 setTimeout(function(){var d=document.getElementById('app');if(d&&!d.innerHTML.trim()){d.innerHTML='<div style="padding:16px;font-family:sans-serif"><b>⏳ Está tardando en cargar.</b><br>Puede ser la señal de internet. Toca Recargar. Si sigue igual, toma captura y mándala:<pre style="white-space:pre-wrap;color:#c00;font-size:13px">'+(__E.join('\n')||'(sin error)')+'\n'+location.href+'\n'+navigator.userAgent+'</pre><button onclick="location.reload(true)" style="font-size:18px;padding:10px 16px">🔄 Recargar</button></div>'}},15000)</script>
 <script>/* 🔄 Versión: si hay una agenda nueva publicada, se recarga sola (la app de Android y los celulares no se quedan con la vieja) */
-window.APPV='211';(function(){if(location.protocol=='file:')return;async function chk(){try{const r=await fetch('/ver.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j.v||j.v===window.APPV)return;
-const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.value)return;if(window.S&&(S.form||S.ext||S.asg))return;
+window.APPV='212';(function(){if(location.protocol=='file:')return;async function chk(){try{const r=await fetch('/ver.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j.v||j.v===window.APPV)return;
+const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.value)return;if(typeof S!='undefined'&&(S.form||S.ext||S.asg))return;
+/* no se actualiza con un servicio en curso ni con una ventana abierta (ej. el total del servicio): espera a que termine */
+if(typeof S!='undefined'&&S.me&&(S.MJ||[]).some(x=>x.tomado_por==S.me.id&&['en_camino','llego','abordo'].includes(x.estado)))return;if(document.querySelector('.fotov'))return;
 let k;try{k=sessionStorage.getItem('recargaV')}catch(e){}if(k===j.v)return;try{sessionStorage.setItem('recargaV',j.v)}catch(e){}location.reload()}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});setInterval(chk,600000);setTimeout(chk,4000)})();</script>
 <script>(function(){var w=location.protocol!='file:',BR={platinum:'Platinum Taxi',nocturno:'Nocturno VIP',selecto:'Taxi Selecto',rutasegura:'Ruta Segura',taxicel:'Taxicel',jkpe:'JKPE',hac:'HAC Transporte y Turismo'},m=location.pathname.match(/^\/([a-z0-9]+)\//),bm=m&&BR[m[1]]?m[1]:'',sp=/^\/sumpool/.test(location.pathname)||!!bm;
@@ -2811,7 +2813,12 @@ function keepPos(fn){if(!S.ses||!S.me||keepPos.on)return fn();keepPos.on=1;const
 try{fn()}finally{keepPos.on=0}
 if(k!==keepPos.k){keepPos.k=k;S.foco=null;return}
 const e2=id&&document.querySelector('[data-card="'+id+'"]');if(e2&&t!=null){const d=e2.getBoundingClientRect().top-t;if(Math.abs(d)>2)scrollBy(0,d)}else if(Math.abs(scrollY-y)>2)scrollTo(0,y)}
-function render(){keepPos(render0)}
+function render(){try{keepPos(render0)}catch(e){try{__E.push('render: '+(e&&e.message))}catch(_){}pantallaReintentar()}}
+/* 🔄 Si la pantalla se queda vacía (señal mala o algo falló), sale un botón Reintentar en vez de quedarse en negro */
+function pantallaReintentar(){const v=$('v')||$('app');if(!v||$('reintentar'))return;const d=document.createElement('div');d.id='reintentar';d.className='c';d.style.cssText='margin:16px;text-align:center';
+d.innerHTML='<b style="font-size:18px">⏳ La pantalla no cargó</b><div class="mu" style="margin:6px 0 10px">Puede ser la señal. Tu servicio no se pierde.</div><button style="width:100%;font-size:18px" onclick="reintentarYa()">🔄 Reintentar</button><button class="s" style="width:100%;margin-top:8px" onclick="location.reload()">Recargar la app</button>';v.appendChild(d)}
+async function reintentarYa(){const d=$('reintentar');if(d)d.remove();toast('🔄 Cargando…');try{if(S.tab=='manejo'){await cargarMJ();vManejo()}else{await cargar()}}catch(e){pantallaReintentar()}}
+setInterval(function(){try{if(typeof S=='undefined'||!S.ses||document.hidden)return;const v=$('v');const vacio=v?!v.innerHTML.trim():!(($('app')||{}).innerText||'').trim();if(!vacio){S.vacioN=0;return}S.vacioN=(S.vacioN||0)+1;if(S.vacioN>=3)pantallaReintentar()}catch(e){}},3000);
 function render0(){
 {const pb=$('pillN');if(pb)pb.remove()}const a=$('app');{const fb=$('fab');if(fb)fb.hidden=true}
 if(!S.ses){
