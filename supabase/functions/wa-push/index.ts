@@ -88,7 +88,7 @@ Deno.serve(async (req) => {
     const payload = JSON.stringify({
       title: (ped.urgente ? "✈️ URGENTE · " : "") + "📥 Pedido por WhatsApp" + (prueba ? " (PRUEBA)" : ""),
       body: texto.length > 150 ? texto.slice(0, 147) + "…" : texto,
-      tag: "wa-" + ped.id, expres: true, url: "./",
+      tag: "wa-" + ped.id, expres: true, url: "./?wa=1",
     });
     let enviados = 0;
     const borrar: string[] = [];
