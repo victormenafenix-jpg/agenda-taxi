@@ -396,6 +396,20 @@ const ACUSE: Record<string, (n: string, f: string[], m: string) => string> = {
 };
 const FALTA_EN: Record<string, string> = { "hora": "the time", "dónde lo recogemos": "your pickup address", "a dónde va": "your destination", "fecha": "the date", "personas": "how many people" };
 
+// 🔔 notificación push al celular de la central (función "wa-push"); si falla, no se detiene el pedido
+async function avisarPush(id: string) {
+  try {
+    const { data: c } = await SB.from("config").select("valor").eq("clave", "cron").maybeSingle();
+    if (!c) return;
+    const r = await fetch(Deno.env.get("SUPABASE_URL")! + "/functions/v1/wa-push", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-cron": c.valor, Authorization: "Bearer " + Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")! },
+      body: JSON.stringify({ id }),
+    });
+    if (!r.ok) console.error("wa-push", r.status, (await r.text()).slice(0, 200));
+  } catch (e) { console.error("wa-push", String(e)); }
+}
+
 async function recibir(value: any) {
   const pnid = value?.metadata?.phone_number_id;
   const msgs: any[] = value?.messages ?? [];
@@ -434,6 +448,7 @@ async function recibir(value: any) {
     const fila = { mensajes, datos, urgente, cliente_nombre: datos.nombre || nombres[cli] || ped?.cliente_nombre || null, actualizado: new Date().toISOString() };
     if (nuevo) { const ins = await SB.from("wa_pedidos").insert({ ...fila, grupo_id: num.grupo_id, phone_number_id: pnid, cliente_wa: cli }).select("*").single(); ped = ins.data; }
     else await SB.from("wa_pedidos").update(fila).eq("id", ped.id);
+    if (nuevo && ped) await avisarPush(ped.id);
     let salen = 0;
     if (nuevo && num.auto_resp) {
       const id = datos.idioma === "es" || !datos.idioma ? "es" : "en";
