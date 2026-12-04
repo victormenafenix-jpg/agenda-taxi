@@ -452,7 +452,9 @@ async function recibir(value: any) {
     let salen = 0;
     if (nuevo && num.auto_resp) {
       const id = datos.idioma === "es" || !datos.idioma ? "es" : "en";
-      const f: string[] = (datos.falta ?? []).slice(0, 3).map((x: string) => id === "en" ? (FALTA_EN[x] ?? x) : x);
+      const f: string[] = (datos.falta ?? []).slice(0, 3).map((x: string) => /pago|payment/i.test(x)
+        ? (id === "en" ? "how you'll pay (cash, card or bank transfer)" : "cómo vas a pagar (efectivo, tarjeta o transferencia)")
+        : (id === "en" ? (FALTA_EN[x] ?? x) : x));
       const txt = ACUSE[id](fila.cliente_nombre?.split(" ")[0] ?? "", datos.es_pedido === false ? [] : f, marca);
       try { await waTexto(pnid, cli, txt); salen++;
         await SB.from("wa_pedidos").update({ mensajes: mensajes.concat([{ id: "auto-" + Date.now(), de: "bot", t: txt, ts: new Date().toISOString() }]) }).eq("id", ped.id);
