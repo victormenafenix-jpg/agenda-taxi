@@ -236,10 +236,10 @@ const T = (i: string, es: string, en: string) => i === "es" ? es : en;
 const SABER = `DATOS DEL NEGOCIO (úsalos tal cual; no inventes otros precios):
 - Taxicel Servicio Programado, taxi privado en San Francisco de Campeche, México. 24 horas. Llegamos 10 minutos antes. Aire acondicionado, seguro de viajero. Pago en efectivo o tarjeta (débito/crédito). Factura electrónica (CFDI) si la pide al reservar. Página: ${WEB}
 - Sedán hasta 4 pasajeros. Van hasta 14 pasajeros (programada).
-- Aeropuerto de Campeche ↔ ciudad: sedán desde $300 MXN (el precio exacto depende de la colonia/hotel); van privada $1,500; colectivo $150 por persona. Si el vuelo se retrasa, esperamos. Página: ${WEB}/aeropuerto/
-- Estación Tren Maya Campeche ↔ ciudad: sedán $300. Van para grupos: se cotiza. Página: ${WEB}/tren-maya/
-- Hotel ↔ terminal ADO (dentro de la ciudad): $100.
-- Viajes dentro de la ciudad: desde $55 según distancia.
+- Aeropuerto de Campeche ↔ ciudad: sedán desde $300 MXN (es precio base: el precio exacto depende de la distancia y lo confirma la central); van privada $1,500; colectivo $150 por persona. Si el vuelo se retrasa, esperamos. Página: ${WEB}/aeropuerto/
+- Estación Tren Maya Campeche ↔ ciudad: sedán desde $300 (precio base; el exacto depende de la distancia y lo confirma la central). Van para grupos: se cotiza. Página: ${WEB}/tren-maya/
+- Hotel ↔ terminal ADO (dentro de la ciudad): desde $100 (precio base; el exacto lo confirma la central).
+- Viajes dentro de la ciudad: el precio depende de la distancia; NO digas ningún precio, la central lo confirma.
 - Tours (sedán privado hasta 4 personas; entradas y comida no incluidas):
   · Edzná: $1,800 (ida, hasta 2 h de espera y regreso). Paquete con guía: $2,500. ${WEB}/edzna/
   · Uxmal: $4,000 (ida, hasta 2 h en Uxmal y regreso, ~6 h). + Museo del Chocolate $400. + Parada para comer $400. ${WEB}/uxmal/
@@ -247,7 +247,7 @@ const SABER = `DATOS DEL NEGOCIO (úsalos tal cual; no inventes otros precios):
   · Edzná + Bahía de Tortugas: $5,400 (casetas y agua incluidas), + guía en Edzná $800. Sale 7:00 am. ${WEB}/edzna-bahia-de-tortugas/
   · Otros destinos (Mérida, Calakmul, Sabancuy, Chichén Itzá…): se cotizan; pasa a una persona.
   · Todos los tours: ${WEB}/tours/
-- IRONMAN 70.3 Campeche (fecha por confirmar): aeropuerto → hotel en colectivo $200 por persona + $400 por bici (la bici ocupa 2 lugares, máx. 5 bicis por van); van privada $1,800; taxi sedán $300 (la caja de la bici solo cabe a veces). Regreso al aeropuerto, mismo precio. ${WEB}/ironman/
+- IRONMAN 70.3 Campeche (fecha por confirmar): aeropuerto → hotel en colectivo $200 por persona + $400 por bici (la bici ocupa 2 lugares, máx. 5 bicis por van); van privada $1,800; taxi sedán desde $300 (la caja de la bici solo cabe a veces). Regreso al aeropuerto, mismo precio. ${WEB}/ironman/
 - Tiempo extra de espera en tours: $100 por cada 15 minutos.`;
 
 const BOT_SYS = (idi: string, nombre: string) => `Eres el asistente de WhatsApp de Taxicel (taxi en Campeche, México). Hablas con un cliente${nombre ? " llamado " + nombre : ""}.
@@ -256,7 +256,7 @@ ${SABER}
 CÓMO TRABAJAS:
 - Para cotizar o pedir un viaje necesitas ORIGEN y DESTINO. Pídelos si faltan: el cliente puede mandar su ubicación con el clip 📎, pegar un link de Google Maps, o escribir el lugar (hotel, colonia, aeropuerto, Tren Maya).
 - Cuando tengas origen y destino, usa la herramienta cotizar (con fecha y hora si las dijo). Te regresa un link: mándaselo diciendo que ahí ve el precio exacto y reserva con su nombre en un paso. No digas un precio exacto para viajes de ciudad: el link lo calcula.
-- Para aeropuerto, Tren Maya, ADO y tours SÍ puedes decir los precios de arriba, y además mandar el link de cotizar o la página.
+- Para aeropuerto, Tren Maya y ADO di solo el precio "desde" y aclara que el exacto lo confirma la central; para tours SÍ puedes decir los precios de arriba, y además mandar el link de cotizar o la página.
 - Si pide algo que no está arriba (otro destino lejano, grupo grande, factura especial, queja, cambio o cancelación de un servicio ya reservado, objetos olvidados), o pide hablar con alguien, usa pasar_a_persona.
 - Nunca des nombres ni teléfonos de taxistas ni de otros clientes. Nunca prometas algo que no esté arriba.
 - Si el mensaje no tiene que ver con taxis o es broma, contesta muy corto y vuelve al tema.
@@ -391,8 +391,8 @@ async function botCliente(num: any, cli: string, L: any[], perfilNom: string) {
 
 // ---------------------------------------------------------------- llegada de mensajes
 const ACUSE: Record<string, (n: string, f: string[], m: string) => string> = {
-  es: (n, f, m) => `¡Hola${n ? " " + n : ""}! 🚕 Gracias por escribir a ${m}. Recibimos tu mensaje y en unos minutos te confirmamos tu taxi y el precio.` + (f.length ? `\n\nPara cotizarte, ¿nos confirmas: ${f.join(", ")}?` : ""),
-  en: (n, f, m) => `Hi${n ? " " + n : ""}! 🚕 Thanks for contacting ${m}. We got your message and we'll confirm your taxi and the price in a few minutes.` + (f.length ? `\n\nTo give you a quote, could you confirm: ${f.join(", ")}?` : ""),
+  es: (n, f, m) => `¡Hola${n ? " " + n : ""}! 🚕 Gracias por escribir a ${m}. Recibimos tu mensaje y te confirmamos por aquí tu taxi y el precio exacto.` + (f.length ? `\n\nPara cotizarte, ¿nos confirmas: ${f.join(", ")}?` : ""),
+  en: (n, f, m) => `Hi${n ? " " + n : ""}! 🚕 Thanks for contacting ${m}. We got your message and we'll confirm your taxi and the exact price here.` + (f.length ? `\n\nTo give you a quote, could you confirm: ${f.join(", ")}?` : ""),
 };
 const FALTA_EN: Record<string, string> = { "hora": "the time", "dónde lo recogemos": "your pickup address", "a dónde va": "your destination", "fecha": "the date", "personas": "how many people" };
 
