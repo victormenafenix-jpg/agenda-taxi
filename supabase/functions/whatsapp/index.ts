@@ -42,10 +42,12 @@ async function cronOk(req: Request) {
   return !!data && data.valor === k;
 }
 
+// México: WhatsApp a veces entrega el número como 521 + 10 dígitos; para contestar se usa 52 + 10 dígitos
+const aDestino = (n: string) => { const d = String(n).replace(/\D/g, ""); return d.startsWith("521") && d.length === 13 ? "52" + d.slice(3) : d; };
 async function waEnviar(pnid: string, to: string, body: Record<string, unknown>) {
   const r = await fetch(`${GRAPH}/${pnid}/messages`, {
     method: "POST", headers: { Authorization: `Bearer ${WA_TOKEN}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ messaging_product: "whatsapp", to, ...body }),
+    body: JSON.stringify({ messaging_product: "whatsapp", to: aDestino(to), ...body }),
   });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j?.error?.message ?? `WhatsApp ${r.status}`);
@@ -439,7 +441,11 @@ async function recibir(value: any) {
       const txt = ACUSE[id](fila.cliente_nombre?.split(" ")[0] ?? "", datos.es_pedido === false ? [] : f, marca);
       try { await waTexto(pnid, cli, txt); salen++;
         await SB.from("wa_pedidos").update({ mensajes: mensajes.concat([{ id: "auto-" + Date.now(), de: "bot", t: txt, ts: new Date().toISOString() }]) }).eq("id", ped.id);
-      } catch (_) { /* */ }
+      } catch (e) {
+        // si falla el envío, el motivo queda guardado en el pedido (se ve en la bandeja / base de datos)
+        console.error("acuse", String(e));
+        await SB.from("wa_pedidos").update({ datos: { ...datos, error_envio: String(e).slice(0, 300) } }).eq("id", ped.id);
+      }
     }
     if (urgente && nuevo && num.alerta_cel && ALERTA_TPL) {
       try {
