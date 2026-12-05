@@ -6,7 +6,7 @@
 const AERX=/aeropuerto|airport|acu[ñn]a\s*ongay/i;window.__E=[];window.addEventListener('error',function(e){__E.push((e.message||'error')+' @'+String(e.filename||'').split('/').pop()+':'+(e.lineno||''))});window.addEventListener('unhandledrejection',function(e){__E.push('promesa: '+((e.reason&&e.reason.message)||e.reason))});
 setTimeout(function(){var d=document.getElementById('app');if(d&&!d.innerHTML.trim()){d.innerHTML='<div style="padding:16px;font-family:sans-serif"><b>⏳ Está tardando en cargar.</b><br>Puede ser la señal de internet. Toca Recargar. Si sigue igual, toma captura y mándala:<pre style="white-space:pre-wrap;color:#c00;font-size:13px">'+(__E.join('\n')||'(sin error)')+'\n'+location.href+'\n'+navigator.userAgent+'</pre><button onclick="location.reload(true)" style="font-size:18px;padding:10px 16px">🔄 Recargar</button></div>'}},15000)</script>
 <script>/* 🔄 Versión: si hay una agenda nueva publicada, se recarga sola (la app de Android y los celulares no se quedan con la vieja) */
-window.APPV='216';(function(){if(location.protocol=='file:')return;async function chk(){try{const r=await fetch('/ver.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j.v||j.v===window.APPV)return;
+window.APPV='217';(function(){if(location.protocol=='file:')return;async function chk(){try{const r=await fetch('/ver.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j.v||j.v===window.APPV)return;
 const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.value)return;if(typeof S!='undefined'&&(S.form||S.ext||S.asg))return;
 /* no se actualiza con un servicio en curso ni con una ventana abierta (ej. el total del servicio): espera a que termine */
 if(typeof S!='undefined'&&S.me&&(S.MJ||[]).some(x=>x.tomado_por==S.me.id&&['en_camino','llego','abordo'].includes(x.estado)))return;if(document.querySelector('.fotov'))return;
@@ -2960,7 +2960,7 @@ const ckN=v=>{const n=+String(v==null?'':v).replace(',','.');return isFinite(n)?
 async function ckPide(){if(_ckLoad||!S.me)return;_ckLoad=true;try{const {data,error}=await sb.from('carro_reg').select('*').order('fecha',{ascending:false}).order('creado',{ascending:false}).limit(1000);S.CK=error?[]:(data||[])}catch(e){S.CK=[]}_ckLoad=false}
 async function carroCargar(){_ckLoad=false;S.CK=null;await ckPide();
 const d=new Date();d.setDate(d.getDate()-7);
-try{const t=await sb.from('servicios').select('id,fecha,hora,ubic,destino,costo,extra,cargo_espera,descuento,cortesia,km,practica,comision_tipo,comision_valor,comision_iva').eq('tomado_por',S.me.id).eq('estado','terminado').eq('practica',false).gte('fecha',iso(d)).order('fecha',{ascending:false}).order('hora',{ascending:false}).limit(300);S.CKS=t.data||[]}catch(e){S.CKS=[]}
+try{const t=await sb.from('servicios').select('id,fecha,hora,ubic,destino,costo,extra,cargo_espera,descuento,cortesia,km,km_recoger,km_recorrido,practica,comision_tipo,comision_valor,comision_iva').eq('tomado_por',S.me.id).eq('estado','terminado').eq('practica',false).gte('fecha',iso(d)).order('fecha',{ascending:false}).order('hora',{ascending:false}).limit(300);S.CKS=t.data||[]}catch(e){S.CKS=[]}
 if(S.tab=='carro')render()}
 /* Costo por km del taxista: usa sus datos reales; si faltan, los de Víctor ($24/L, 9 km/L y $7 por km en total) */
 function ckStats(){if(S.CK===undefined){S.CK=null;ckPide()}
@@ -2989,13 +2989,15 @@ if(!s.practica&&k>0){const col=ckCol(gan,pct);
 h=`<div style="background:${col};color:#fff;border-radius:12px;padding:7px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px"><div><div style="font-size:20px;font-weight:900">💵 ${gan<0?'Pierdes':'Te quedan'} ≈ $${Math.abs(Math.round(gan))}</div><div style="font-size:12.5px;opacity:.95">${k.toFixed(1)} km en total${km1==null?' (sin contar recoger, calculando…)':''} · gasto ≈ $${Math.round(gasto)} · comisión $${r2(cm)}</div></div><div style="text-align:right;line-height:1.1"><div style="font-size:22px;font-weight:900">${Math.round(pct)}%</div><div style="font-size:12px;font-weight:800">${ckEt(gan,pct)}</div></div></div>`}
 e.innerHTML=(chip?`<div style="margin:0 0 5px">${chip}</div>`:'')+h}
 /* ---- Cuentas por día ---- */
+/* Km de un servicio: ir por el cliente (desde "Ya voy", medido con el GPS) + viaje (el mayor entre la ruta y lo medido) */
+const ckKm=x=>{const v=Math.max(+x.km||0,+x.km_recorrido||0),rec=+x.km_recoger||0;return {v,rec,t:v+rec}};
 function ckDia(f){const L=(S.CKS||[]).filter(x=>x.fecha==f),c=ckStats(),R=S.CK||[],
 odDe=d=>{const V=R.filter(x=>x.fecha==d&&+x.odometro>0).map(x=>+x.odometro);return V.length?Math.max(...V):0},
 d0=new Date(f+'T12:00:00');d0.setDate(d0.getDate()-1);
-const cob=L.reduce((a,x)=>a+cobraC(x),0),cm=L.reduce((a,x)=>a+com(x).t,0),kmV=L.reduce((a,x)=>a+(+x.km||0),0),a=odDe(f),b=odDe(iso(d0));
+const cob=L.reduce((a,x)=>a+cobraC(x),0),cm=L.reduce((a,x)=>a+com(x).t,0),kmV=L.reduce((a,x)=>a+ckKm(x).t,0),a=odDe(f),b=odDe(iso(d0));
 let km=kmV,real=false;if(a>0&&b>0&&a>b){km=a-b;real=true}
 const gasto=km*c.t,gan=cob-cm-gasto;
-return {f,L,n:L.length,cob,cm,km,real,gasto,gasN:km*c.g,manN:km*c.m,gan,pct:gasto>0?gan/gasto*100:null}}
+return {f,L,n:L.length,cob,cm,km,real,kmSrv:kmV,kmSin:real?Math.max(0,km-kmV):0,gasto,gasN:km*c.g,manN:km*c.m,gan,pct:gasto>0?gan/gasto*100:null}}
 function ckDiaH(d,tit){if(!d.n)return `<div class="c"><b>${tit}</b><div class="mu">Todavía no hay servicios terminados.</div></div>`;
 const col=d.pct==null?'var(--tx)':ckCol(d.gan,d.pct);
 return `<div class="c" style="border:2px solid ${col}"><b>${tit}</b> <span class="mu">${d.n} servicio${d.n>1?'s':''}</span>
@@ -3005,10 +3007,11 @@ return `<div class="c" style="border:2px solid ${col}"><b>${tit}</b> <span class
 <div>🔧 Mantenimiento${d.real?'':' (est.)'}</div><b style="text-align:right">−${$m(d.manN)}</b>
 <div>🧾 Comisión Taxicel</div><b style="text-align:right">−${$m(d.cm)}</b>
 <div style="border-top:1px solid var(--bd);padding-top:4px;font-weight:900">✅ Te quedó</div><b style="text-align:right;border-top:1px solid var(--bd);padding-top:4px;color:${col};font-size:19px">${$m(d.gan)}</b></div>
-<div class="mu" style="margin-top:5px">${d.pct==null?'':'Esa ganancia es el <b>'+Math.round(d.pct)+'%</b> sobre lo que gastaste en tu carro. '}${d.real?'🚗 '+Math.round(d.km)+' km según tu odómetro.':'📍 '+Math.round(d.km)+' km solo de los viajes (sin contar recoger ni regresar). Anota tu odómetro hoy y mañana para que salga exacto.'}</div></div>`}
+<div class="mu" style="margin-top:5px">${d.pct==null?'':'Esa ganancia es el <b>'+Math.round(d.pct)+'%</b> sobre lo que gastaste en tu carro.'}</div>
+<div style="margin-top:6px;font-size:14px;line-height:1.5">🚕 Km con servicio: <b>${Math.round(d.kmSrv)} km</b> <span class="mu">(ir por el cliente desde "Ya voy" + viaje)</span>${d.real?`<br>🚗 Km totales del odómetro: <b>${Math.round(d.km)} km</b><br>⚠️ Km sin servicio: <b>${Math.round(d.kmSin)} km</b> · costaron ${$m(d.kmSin*ckStats().t)}`:`<br><span class="mu">Anota tu odómetro hoy y ayer para ver los km sin servicio. Mientras tanto el gasto cuenta solo los km con servicio.</span>`}</div></div>`}
 function ckSrvH(d){if(!d.n)return '';const c=ckStats();
-return `<div class="c"><b>Servicio por servicio</b>${ay('Cuánto te quedó en cada servicio. El gasto sale de los km del viaje por tu costo por km. No cuenta los km que manejaste para recoger al cliente.')}`+d.L.map(x=>{const cb=cobraC(x),cm=com(x).t,k=+x.km||0,g=k*c.t,gn=cb-cm-g,p=g>0?gn/g*100:null;
-return `<div style="padding:6px 0;border-bottom:1px solid var(--bd)"><div class="r" style="justify-content:space-between"><span>${esc(String(x.hora||'').slice(0,5))} · ${esc((x.destino||x.ubic||'').slice(0,34))}</span><b>${$m(cb)}</b></div><div class="mu">${k?k.toFixed(1)+' km':'sin km'} · gasto ${$m(g)} · comisión ${$m(cm)} · <b style="color:${p==null?'inherit':ckCol(gn,p)}">te quedó ${$m(gn)}${p==null?'':' ('+Math.round(p)+'%)'}</b></div></div>`}).join('')+'</div>'}
+return `<div class="c"><b>Servicio por servicio</b>${ay('Cuánto te quedó en cada servicio. El gasto sale de los km por tu costo por km. Cuenta los km de ir por el cliente (desde que pulsas "Ya voy") y los del viaje.')}`+d.L.map(x=>{const cb=cobraC(x),cm=com(x).t,kk=ckKm(x),k=kk.t,g=k*c.t,gn=cb-cm-g,p=g>0?gn/g*100:null;
+return `<div style="padding:6px 0;border-bottom:1px solid var(--bd)"><div class="r" style="justify-content:space-between"><span>${esc(String(x.hora||'').slice(0,5))} · ${esc((x.destino||x.ubic||'').slice(0,34))}</span><b>${$m(cb)}</b></div><div class="mu">${k?(kk.rec>0?kk.rec.toFixed(1)+' km recoger + ':'')+kk.v.toFixed(1)+' km viaje':'sin km'} · gasto ${$m(g)} · comisión ${$m(cm)} · <b style="color:${p==null?'inherit':ckCol(gn,p)}">te quedó ${$m(gn)}${p==null?'':' ('+Math.round(p)+'%)'}</b></div></div>`}).join('')+'</div>'}
 function ckSemH(){const f=[];for(let i=1;i<=7;i++){const d=new Date();d.setDate(d.getDate()-i);f.push(iso(d))}
 const D=f.map(ckDia).filter(x=>x.n);if(!D.length)return '';
 return `<div class="c"><b>Últimos días</b><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:14px;margin-top:6px"><tr class="mu" style="text-align:right"><td style="text-align:left">Día</td><td>Cobró</td><td>Gasto+com.</td><td>Quedó</td><td>%</td></tr>`+D.map(d=>`<tr style="border-top:1px solid var(--bd);text-align:right"><td style="text-align:left">${esc(dia(d.f))}</td><td>${$m(d.cob)}</td><td>${$m(d.gasto+d.cm)}</td><td><b>${$m(d.gan)}</b></td><td>${d.pct==null?'—':Math.round(d.pct)+'%'}</td></tr>`).join('')+`</table></div></div>`}
