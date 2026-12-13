@@ -6,7 +6,7 @@
 const AERX=/aeropuerto|airport|acu[ñn]a\s*ongay/i;window.__E=[];window.addEventListener('error',function(e){__E.push((e.message||'error')+' @'+String(e.filename||'').split('/').pop()+':'+(e.lineno||''))});window.addEventListener('unhandledrejection',function(e){__E.push('promesa: '+((e.reason&&e.reason.message)||e.reason))});
 setTimeout(function(){var d=document.getElementById('app');if(d&&!d.innerHTML.trim()){d.innerHTML='<div style="padding:16px;font-family:sans-serif"><b>⏳ Está tardando en cargar.</b><br>Puede ser la señal de internet. Toca Recargar. Si sigue igual, toma captura y mándala:<pre style="white-space:pre-wrap;color:#c00;font-size:13px">'+(__E.join('\n')||'(sin error)')+'\n'+location.href+'\n'+navigator.userAgent+'</pre><button onclick="location.reload(true)" style="font-size:18px;padding:10px 16px">🔄 Recargar</button></div>'}},15000)</script>
 <script>/* 🔄 Versión: si hay una agenda nueva publicada, se recarga sola (la app de Android y los celulares no se quedan con la vieja) */
-window.APPV='220';(function(){if(location.protocol=='file:')return;async function chk(){try{const r=await fetch('/ver.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j.v||j.v===window.APPV)return;
+window.APPV='221';(function(){if(location.protocol=='file:')return;async function chk(){try{const r=await fetch('/ver.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j.v||j.v===window.APPV)return;
 const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.value)return;if(typeof S!='undefined'&&(S.form||S.ext||S.asg))return;
 /* no se actualiza con un servicio en curso ni con una ventana abierta (ej. el total del servicio): espera a que termine */
 if(typeof S!='undefined'&&S.me&&(S.MJ||[]).some(x=>x.tomado_por==S.me.id&&['en_camino','llego','abordo'].includes(x.estado)))return;if(document.querySelector('.fotov'))return;
@@ -3960,10 +3960,13 @@ const llDe=v=>{let u=String(v);try{u=decodeURIComponent(u)}catch(e){}const m=u.m
 async function revGeo(ll){const d=await dirDe(ll.lat,ll.lng);if(d)return d;try{const r=await fetch('https://maps.googleapis.com/maps/api/geocode/json?latlng='+ll.lat+','+ll.lng+'&language=es&key='+GKEY);const j=await r.json(),rs=j.results||[],x=rs.find(a=>/street_address|premise|route/.test((a.types||[]).join(',')))||rs[0];return x?x.formatted_address.replace(/, México$/,''):''}catch(e){return ''}}
 async function pegarPedido(){let t='';try{t=await navigator.clipboard.readText()}catch(e){}
 if(!t||t.length<6)t=prompt('Pega aquí el mensaje del cliente:')||'';t=t.trim();if(!t)return;
-const low=t.toLowerCase(),ok=[];
-const ext=t.match(/\+\s?(?!52\b)(\d{1,3})[\s-]?(\d[\d\s-]{6,12}\d)/);if(ext){const dx=(ext[1]+ext[2]).replace(/\D/g,'');if(dx.length>=9&&dx.length<=15){$('c_cel').value='+'+dx;ok.push('celular')}}
-const tl=ext?null:(t.match(/(?:\+?52[\s-]?)?(\d[\d\s-]{8,13}\d)/)||[])[1];if(tl){const d=tl.replace(/\D/g,'').slice(-10);if(d.length==10){$('c_cel').value=d;ok.push('celular')}}
-const nm=t.match(/(?:nombre|soy|a nombre de)\s*[:\-]?\s*([A-Za-zÁÉÍÓÚÑáéíóúñ .]{3,40})/i);if(nm){$('c_nombre').value=nm[1].trim();ok.push('nombre')}
+const low=t.toLowerCase(),ok=[],tP=t.replace(/[()]/g,' ').replace(/[ \t]{2,}/g,' ');
+// 📋 formulario 'Etiqueta: valor' (ej. reservas de Tren Maya)
+const LB=t.split(/\r?\n/).map(l=>{const i=l.indexOf(':');if(i<1||/https?$/i.test(l.slice(0,i)))return null;const v=l.slice(i+1).trim().replace(/[.]$/,'');return {k:l.slice(0,i).toLowerCase().replace(/\(.*?\)/g,'').trim(),v:/^[?¿\-–]*$/.test(v)?'':v}}).filter(Boolean),lab=re=>{const x=LB.find(o=>re.test(o.k)&&o.v);return x?x.v:''};
+const ext=tP.match(/\+\s?(?!52\b)(\d{1,3})[\s-]?(\d[\d\s-]{6,12}\d)/);if(ext){const dx=(ext[1]+ext[2]).replace(/\D/g,'');if(dx.length>=9&&dx.length<=15){$('c_cel').value='+'+dx;ok.push('celular')}}
+const tl=ext?null:(tP.match(/(?:\+?52[\s-]?)?(\d[\d\s-]{8,13}\d)/)||[])[1];if(tl){const d=tl.replace(/\D/g,'').slice(-10);if(d.length==10){$('c_cel').value=d;ok.push('celular')}}
+const nm=t.match(/(?:nombre|soy|a nombre de)\s*[:\-]?\s*([A-Za-zÁÉÍÓÚÑáéíóúñ .]{3,40})/i);if(nm&&!/^de\s+contacto/i.test(nm[1].trim())){$('c_nombre').value=nm[1].trim();ok.push('nombre')}
+{const ln=lab(/^nombre/);if(ln){$('c_nombre').value=ln.replace(/[^A-Za-zÁÉÍÓÚÑÜáéíóúñü .'-]/g,'').trim();if(!ok.includes('nombre'))ok.push('nombre')}}
 if($('c_cel').value)buscarC();
 const urls=t.match(/https?:\/\/\S+/g)||[],mapas=urls.filter(u=>/maps|goo\.gl/i.test(u));
 let hora='';const h1=low.match(/(\d{1,2})[:.](\d{2})\s*(a\.?\s?m\.?|p\.?\s?m\.?|de la mañana|de la tarde|de la noche)?/),h2=low.match(/a las?\s*(\d{1,2})\s*(a\.?\s?m\.?|p\.?\s?m\.?|de la mañana|de la tarde|de la noche|hrs?)?/);
@@ -3973,17 +3976,27 @@ const dw=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'],
 if(/pasado\s+mañana/.test(low)){F=new Date(hoy.getTime()+2*864e5)}else if(/mañana/.test(low.replace(/de la mañana/g,''))){F=new Date(hoy.getTime()+864e5)}else if(/\bhoy\b/.test(low)){F=hoy}
 else{dw.forEach((d,i)=>{if(!F&&new RegExp('\\b'+d.replace('é','[eé]').replace('á','[aá]')+'\\b').test(low)){let k=(i-hoy.getDay()+7)%7;if(k==0)k=7;F=new Date(hoy.getTime()+k*864e5)}})}
 const fm=low.match(/\b(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/);if(fm&&!F){F=new Date(fm[3]?(+fm[3]<100?2000+ +fm[3]:+fm[3]):hoy.getFullYear(),+fm[2]-1,+fm[1])}
+{const MS=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'],fx=(lab(/^fecha/)||low).toLowerCase().replace('setiembre','septiembre'),mm=fx.match(/(\d{1,2})\s*(?:de\s+)?(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)(?:\s*(?:de|del)?\s*(\d{4}))?/);
+if(mm&&(!F||lab(/^fecha/))){let y=mm[3]?+mm[3]:hoy.getFullYear();let f=new Date(y,MS.indexOf(mm[2]),+mm[1]);if(!mm[3]&&f<new Date(hoy.getFullYear(),hoy.getMonth(),hoy.getDate()))f=new Date(y+1,MS.indexOf(mm[2]),+mm[1]);F=f}
+const hx=lab(/^hora/).toLowerCase(),hm2=hx.match(/(\d{1,2})\s*(?:[:.h]\s*(\d{2}))?\s*(a\.?\s?m\.?|p\.?\s?m\.?|de la mañana|de la tarde|de la noche)?/);if(hm2&&+hm2[1]<=23)H=hm_(hm2[1],hm2[2]||'00',hm2[3])}
 if(H||F){setTipo(0,1);if(F){$('fecha').value=iso(F);ok.push('fecha')}if(H){hPon('h_t',H[0],H[1]);ok.push('hora')}}
-else if(/ya|ahorita|ahora|urgente|en este momento/.test(low)){setTipo(1,1);ok.push('exprés')}
+else if(/\b(ya|ahorita|ahora|urgente)\b|en este momento/.test(low.replace(/maya/g,''))){setTipo(1,1);ok.push('exprés')}
 const lines=t.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);let o='',d='';
 lines.forEach(l=>{const a=l.match(/^(?:📍\s*)?(?:origen|recoger(?:me)? en|recoger|ubicaci[oó]n|desde|de)\s*[:\-]\s*(.+)$/i),b=l.match(/^(?:🏁\s*)?(?:destino|llevar(?:me)? a|hacia|hasta|a)\s*[:\-]\s*(.+)$/i);if(a&&!o)o=a[1];if(b&&!d)d=b[1]});
+{const lo=lab(/^(punto de (salida|recogida|partida)|origen|salida|recoger en|direcci[oó]n de recogida)/),ld=lab(/^(destino|punto de llegada|llevar a)/);if(lo)o=lo;if(ld)d=ld;
+if(/tren\s*maya/.test(low)){const sv=lab(/^servicio/).toLowerCase(),TM='Estación Tren Maya San Francisco de Campeche';if(/recoger/.test(sv)&&!o)o=TM;else if(/llevar/.test(sv)&&!d)d=TM}}
 if(!o||!d){const m=t.replace(/https?:\/\/\S+/g,'').match(/\b(?:de|desde)\s+(.{3,80}?)\s+(?:a|al|hasta|hacia)\s+(.{3,80}?)(?:[.,;\n]|\s+a las|\s+mañana|\s+hoy|$)/i);if(m){o=o||m[1];d=d||m[2]}}
 const pon=(id,txt)=>{if(!txt)return;$(id).value=txt.replace(/https?:\/\/\S+/g,'').trim();acBuscar(id)};
 if(mapas[0])await pegaUb('ubic',mapas[0]+(o?'\n'+o:''));else pon('ubic',o);if(o||mapas[0])ok.push('origen');
 if(mapas[1])await pegaUb('destino',mapas[1]+(d?'\n'+d:''));else pon('destino',d);if(d||mapas[1])ok.push('destino');
-const pe=low.match(/(\d+)\s*(personas|pasajeros|pax)/);if(pe){$('personas').value=pe[1];ok.push('personas')}
+const pe=low.match(/(\d+)\s*(personas|pasajeros|pax)/)||(lab(/^(pasajeros|personas|pax)/).match(/(\d+)/));if(pe){$('personas').value=pe[1];ok.push('personas')}
+{const ma=(lab(/^(equipaje|maletas|valijas)/).match(/(\d+)/)||low.match(/(\d+)\s*(maletas|valijas)/));if(ma&&$('maletas')){$('maletas').value=ma[1];ok.push('maletas')}}
+{const tn=lab(/^(n[uú]mero de tren|tren)/).match(/\d+/);if(tn&&$('nota')&&!/tren/i.test($('nota').value)){$('nota').value=('🚆 Tren '+tn[0]+' '+$('nota').value).trim();ok.push('tren')}}
 if(/transferencia/.test(low))$('pago').value='Transferencia';else if(/tarjeta|terminal/.test(low))$('pago').value=/d[eé]bito/.test(low)?'Tarjeta débito':'Tarjeta crédito';
-if(/factura/.test(low)){$('factura').checked=true;$('fx').hidden=false;ok.push('factura')}
+{const fp=lab(/pago/).toLowerCase(),ff=lab(/factura/).toLowerCase();
+if(fp){if(/transfer/.test(fp))$('pago').value='Transferencia';else if(/tarjeta|terminal|cr[eé]dito|d[eé]bito/.test(fp))$('pago').value=/d[eé]bito/.test(fp)?'Tarjeta débito':'Tarjeta crédito';else if(/efectivo/.test(fp))$('pago').value='Efectivo';ok.push('pago')}
+if(ff){const si=/^s[ií]/.test(ff);$('factura').checked=si;$('fx').hidden=!si;if(si)ok.push('factura')}
+else if(/factura/.test(low)&&!/no\s+(requiere|necesit\w*|quiere)\s+factura/.test(low)){$('factura').checked=true;$('fx').hidden=false;ok.push('factura')}}
 if(!$('nota').value&&t.length<300)$('nota').value='';
 if(!(ok.includes('origen')&&ok.includes('destino'))&&t.length>=10){toast('🤖 Leyendo el mensaje con la IA…');const d=await waIA(t);
 if(d&&!d.err&&d.error_ia)return toast('🤖 '+d.error_ia);if(d&&!d.err&&!d.origen&&!d.destino&&!d.origen_maps&&!d.destino_maps)return toast('🤖 La IA no encontró origen ni destino en el mensaje. Llénalo a mano.');
