@@ -6,7 +6,7 @@
 const AERX=/aeropuerto|airport|acu[ñn]a\s*ongay/i;window.__E=[];window.addEventListener('error',function(e){__E.push((e.message||'error')+' @'+String(e.filename||'').split('/').pop()+':'+(e.lineno||''))});window.addEventListener('unhandledrejection',function(e){__E.push('promesa: '+((e.reason&&e.reason.message)||e.reason))});
 setTimeout(function(){var d=document.getElementById('app');if(d&&!d.innerHTML.trim()){d.innerHTML='<div style="padding:16px;font-family:sans-serif"><b>⏳ Está tardando en cargar.</b><br>Puede ser la señal de internet. Toca Recargar. Si sigue igual, toma captura y mándala:<pre style="white-space:pre-wrap;color:#c00;font-size:13px">'+(__E.join('\n')||'(sin error)')+'\n'+location.href+'\n'+navigator.userAgent+'</pre><button onclick="location.reload(true)" style="font-size:18px;padding:10px 16px">🔄 Recargar</button></div>'}},15000)</script>
 <script>/* 🔄 Versión: si hay una agenda nueva publicada, se recarga sola (la app de Android y los celulares no se quedan con la vieja) */
-window.APPV='223';(function(){if(location.protocol=='file:')return;async function chk(){try{const r=await fetch('/ver.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j.v||j.v===window.APPV)return;
+window.APPV='224';(function(){if(location.protocol=='file:')return;async function chk(){try{const r=await fetch('/ver.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j.v||j.v===window.APPV)return;
 const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.value)return;if(typeof S!='undefined'&&(S.form||S.ext||S.asg))return;
 /* no se actualiza con un servicio en curso ni con una ventana abierta (ej. el total del servicio): espera a que termine */
 if(typeof S!='undefined'&&S.me&&(S.MJ||[]).some(x=>x.tomado_por==S.me.id&&['en_camino','llego','abordo'].includes(x.estado)))return;if(document.querySelector('.fotov'))return;
@@ -2597,6 +2597,20 @@ for(const sv of (S.L||[]).filter(x=>x.estado=='disponible'&&puedo(x))){const R=(
 const t0=Math.min(...R.map(r=>new Date(r.creado).getTime()));if(Date.now()-t0<seg)continue;
 S.AUTO[sv.id]=1;await qEta(sv.id);const O=qOrden(sv.id);if(!O.length)continue;
 await asignarQ(sv.id,O[0].usuario_id,true)}}
+/* aviso inmediato al admin/despachador: alguien tocó "Lo quiero", en cualquier pestaña */
+async function qAviso(){if(!S.me||!S.me.activo||!ofi()||!modoQ()||document.hidden)return;
+try{const r=await sb.from('interesados').select('id,servicio_id,nombre,taxi,creado').gte('creado',new Date(Date.now()-10*60000).toISOString()).order('creado');if(r.error||!r.data)return;
+const V=S.QV=S.QV||{};const primera=!S.QV0;S.QV0=1;const nuevos=[];
+r.data.forEach(x=>{const k=x.id+'|'+x.creado;if(!V[k]){V[k]=1;nuevos.push(x)}});
+if(primera||!nuevos.length)return;
+const x=nuevos[0],sv=(S.L||[]).find(z=>z.id==x.servicio_id);
+let b=$('qBan');if(!b){b=document.createElement('button');b.id='qBan';b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);top:calc(64px + env(safe-area-inset-top));z-index:31;background:#1b7f3b;color:#fff;border:0;border-radius:24px;padding:10px 18px;font-size:16px;font-weight:800;box-shadow:0 4px 16px rgba(0,0,0,.4);max-width:calc(100% - 32px);width:auto;flex:none;text-align:center;line-height:1.25';document.body.appendChild(b)}
+b.dataset.sid=x.servicio_id;b.textContent='🙋 '+(x.taxi?x.taxi+' · ':'')+(x.nombre||'Un taxista')+' pidió '+(sv?(sv.expres?'el exprés':'el de '+h12(sv.hora))+' · '+zona(sv.ubic):'un servicio')+(nuevos.length>1?' (+'+(nuevos.length-1)+')':'');
+b.onclick=()=>{const id=b.dataset.sid;b.remove();S.OP=S.OP||{};S.OP[id]=1;S.hl=id;S.tab='serv';render();const c=document.querySelector(`[onclick="ab('${id}')"]`);if(c)c.closest('.c').scrollIntoView({behavior:'smooth',block:'start'})};
+clearTimeout(S.qBanT);S.qBanT=setTimeout(()=>{const e=$('qBan');if(e)e.remove()},30000);
+try{alarma(2)}catch(e){}try{if(navigator.vibrate)navigator.vibrate([200,100,200])}catch(e){}
+}catch(e){}}
+setInterval(qAviso,4000);
 setInterval(async()=>{if(S.me&&S.me.activo&&modoQ()&&S.tab=='serv'&&!S.form&&!document.hidden&&!escribiendo()&&!S.mis&&!S.bq&&!new URLSearchParams(location.search).get('s')){const a=JSON.stringify(Object.keys(S.Q||{}).map(k=>k+':'+S.Q[k].length));await cargarQ();if(a!=JSON.stringify(Object.keys(S.Q||{}).map(k=>k+':'+S.Q[k].length))){if(ocupadoU())pill(null,'🙋 Alguien pidió un servicio · toca para ver');else renderKeep(vServ)}qTick()}},5000);
 async function guardarQ(){const m=$('g_mq').value=='1',sg=Math.min(300,Math.max(20,parseInt($('g_qs').value)||60));
 const {error}=await sb.from('grupos').update({modo_quiero:m,quiero_seg:sg}).eq('id',S.g.id);if(error)return toast('Error: '+error.message);S.g.modo_quiero=m;S.g.quiero_seg=sg;toast(m?'✅ Ahora los taxistas ven "🙋 Lo quiero" (se asigna al más cercano a los '+sg+' s)':'✅ Ahora los taxistas ven "✋ Lo tomo" (el primero que toque)');vEq()}
@@ -3570,7 +3584,7 @@ ${S.form.id?'':`<button class="s" style="width:100%;margin-top:8px;border:2px da
 <div class="r tipo" style="margin:10px 0 4px;flex-wrap:nowrap"><button id="t_ex" onclick="setTipo(1)">⚡ EXPRÉS<small>sale ya</small></button><button id="t_pr" onclick="setTipo(0)">🕐 PROGRAMADO<small>otra hora o día</small></button></div>
 ${(()=>{const ir=(S.TSC&&S.TSC.ironman)||{},hoy=hoyIso();const fin=ir.fecha_fin||ir.fecha;if(!(ir.activo&&ir.fecha&&fin>=hoy))return '';return `<button class="s" style="width:100%;margin:4px 0 8px;border:2px solid #8e0f14;background:rgba(142,15,20,.08);font-weight:800;font-size:15px" onclick="ironForm()">🚴 Van Colectiva · ${esc(ir.nombre||'IRONMAN')} · ${esc(ir.fecha||'')} · $${ir.precio_esp||150}/espacio</button>`})()}
 <input type="checkbox" id="expres"${ex?' checked':''} hidden>
-<div id="hrbox" ${ex?'hidden':''}><div class="g"><div>${f('fecha','📅 Fecha',fch,'date')}</div><div>${horaSel(ex?'':s.hora)}</div></div></div>
+<div id="hrbox" ${ex?'hidden':''}><div class="g" style="grid-template-columns:minmax(0,1fr)"><div>${f('fecha','📅 Fecha',fch,'date')}</div><div>${horaSel(ex?'':s.hora)}</div></div></div>
 <div class="paso">👤 ¿Quién pide?</div>
 <div class="g"><div><label>📱 Celular</label><input id="c_cel" type="tel" inputmode="tel" placeholder="10 dígitos · otro país: +33…" value="${esc(c.celular)}" oninput="buscarC()"><select id="c_idi" style="margin-top:4px"><option value="">🌐 Idioma: según su número</option><option value="es"${s.idioma=='es'?' selected':''}>🇲🇽 Español</option>${Object.entries(IDI).map(([k,v])=>`<option value="${k}"${s.idioma==k?' selected':''}>${v[0]} ${v[1]}</option>`).join('')}</select></div><div><label>Nombre</label><input id="c_nombre" value="${esc(c.nombre)}" oninput="buscarC()"></div></div><div id="sgc"></div>
 <div class="paso">📍 ¿Dónde lo recojo?</div><button class="s" style="width:100%;margin:2px 0 6px;border:2px dashed #0f9d9a;font-weight:800" onclick="pegaBtn()">📎 Pegar ubicación o ruta de Google Maps</button>
