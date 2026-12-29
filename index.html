@@ -6,7 +6,7 @@
 const AERX=/aeropuerto|airport|acu[ñn]a\s*ongay/i;window.__E=[];window.addEventListener('error',function(e){__E.push((e.message||'error')+' @'+String(e.filename||'').split('/').pop()+':'+(e.lineno||''))});window.addEventListener('unhandledrejection',function(e){__E.push('promesa: '+((e.reason&&e.reason.message)||e.reason))});
 setTimeout(function(){var d=document.getElementById('app');if(d&&!d.innerHTML.trim()){d.innerHTML='<div style="padding:16px;font-family:sans-serif"><b>⏳ Está tardando en cargar.</b><br>Puede ser la señal de internet. Toca Recargar. Si sigue igual, toma captura y mándala:<pre style="white-space:pre-wrap;color:#c00;font-size:13px">'+(__E.join('\n')||'(sin error)')+'\n'+location.href+'\n'+navigator.userAgent+'</pre><button onclick="location.reload(true)" style="font-size:18px;padding:10px 16px">🔄 Recargar</button></div>'}},15000)</script>
 <script>/* 🔄 Versión: si hay una agenda nueva publicada, se recarga sola (la app de Android y los celulares no se quedan con la vieja) */
-window.APPV='224';(function(){if(location.protocol=='file:')return;async function chk(){try{const r=await fetch('/ver.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j.v||j.v===window.APPV)return;
+window.APPV='225';(function(){if(location.protocol=='file:')return;async function chk(){try{const r=await fetch('/ver.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j.v||j.v===window.APPV)return;
 const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.value)return;if(typeof S!='undefined'&&(S.form||S.ext||S.asg))return;
 /* no se actualiza con un servicio en curso ni con una ventana abierta (ej. el total del servicio): espera a que termine */
 if(typeof S!='undefined'&&S.me&&(S.MJ||[]).some(x=>x.tomado_por==S.me.id&&['en_camino','llego','abordo'].includes(x.estado)))return;if(document.querySelector('.fotov'))return;
@@ -603,7 +603,7 @@ let p=null,pe=null;for(let i=0;i<3;i++){const r=await sb.from('perfiles').select
 S.me=p;S.netErr=!p&&!!pe;
 if(p&&p.activo){
 const g=await sb.from('grupos').select('*').maybeSingle();S.g=g.data;
-const t=await sb.from('tarifas').select('*').order('nombre');S.T=t.data||[];
+const t=await sb.from('tarifas').select('*').order('nombre');S.T=t.data||[];try{const tv=await sb.from('tarifas_vip').select('*').eq('activo',true).order('nombre');S.TV=tv.data||[]}catch(e){S.TV=[]}
 if(staff()){await cargarE();await cargarD();await cargarEQ()}else{try{await cargarEQ()}catch(e){}}
 if(S.me.rol=='admin'){await cargarA();await cargarV();await cargarP();await cargarCod()}
 await cargarAv();if(conCuenta())await cargarMS();
@@ -950,6 +950,18 @@ const CODT={taxista:'🚕 Taxista del grupo',unidad:'🚕 Chofer (unidad) de un 
 async function cargarCod(){try{const {data}=await sb.from('codigos').select('*').order('creado');S.COD=data||[]}catch(e){S.COD=[]}}
 const genCod=()=>{const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let c='';for(let i=0;i<6;i++)c+=A[Math.floor(Math.random()*A.length)];return c};
 const eqNom=id=>((S.EQS||[]).find(e=>e.id==id)||{}).nombre||'';
+/* ---- 🚐 Servicio VIP (camioneta): precio de lista fijo + lo que gana quien lo pide ---- */
+const VIP_CAR='🚐 VIP · Camioneta VW Taigun (climatizada)';
+function vipVer(){return !!S.me&&(S.me.rol=='admin'||(S.me.equipo_id&&eqNom(S.me.equipo_id)=='Camioneta VIP'))&&(S.TV||[]).length>0}
+function vipBox(){if(!vipVer())return '';return `<div class="c" style="margin:8px 0;border:2px solid #6a1b9a;background:#f6eefb;color:#1d1d1b"><b style="color:#6a1b9a">🚐 Servicio VIP (camioneta)</b><div class="mu" style="color:#5a3a6a">El precio de lista no se baja. Tú decides cuánto ganas.</div>
+<select id="vip_t" onchange="vipCalc()" style="width:100%;margin-top:6px">${(S.TV||[]).map(x=>`<option value="${x.id}">${esc(x.nombre)} · lista $${Math.round(x.precio)}</option>`).join('')}</select>
+<select id="vip_p" onchange="vipCalc()" style="width:100%;margin-top:6px"><option value="20">Gano 20% del precio final</option><option value="15">Gano 15%</option><option value="10">Gano 10%</option><option value="0">No gano comisión (precio de lista)</option></select>
+<div id="vip_r" class="mu" style="margin:6px 0;font-weight:800"></div><button class="s" style="width:100%;font-weight:800" onclick="vipUsar()">✅ Usar este precio</button></div>`}
+function vipCalc(){const t=(S.TV||[]).find(x=>x.id==$('vip_t').value);if(!t||!$('vip_r'))return null;const p=+$('vip_p').value,l=+t.precio,fin=p>0?Math.round(l/(1-p/100)):l,gan=fin-l;$('vip_r').innerHTML=`Cliente paga <b>$${fin}</b> · chofer se queda <b>$${Math.round(l)}</b> · ganas <b>$${gan}</b> (comisión que paga el chofer)`;return {t,p,l,fin,gan}}
+function vipUsar(){const r=vipCalc();if(!r)return;$('costo').value=r.fin;if($('comision_tipo'))$('comision_tipo').value='fijo';if($('comision_valor'))$('comision_valor').value=r.gan;if($('comision_fija_chk')){$('comision_fija_chk').checked=true;if($('comision_valor_box'))$('comision_valor_box').hidden=false}
+if($('nota')&&!/VIP/.test($('nota').value))$('nota').value=(VIP_CAR+' · '+r.t.nombre+' · lista $'+Math.round(r.l)+' · gana quien pide $'+r.gan+($('nota').value?' · '+$('nota').value:''));
+if($('privado'))$('privado').checked=true;rsm();toast('🚐 Precio VIP puesto: cliente $'+r.fin)}
+
 const EQCOL=[['#7d3cb5','Morado'],['#a8b0b8','Plateado'],['#111111','Negro'],['#d4a017','Dorado'],['#1c4fa1','Azul'],['#c0261b','Rojo'],['#0a7a3c','Verde'],['#e67e22','Naranja']];
 const eqCol=id=>((S.EQS||[]).find(e=>e.id==id)||{}).color||'#7d3cb5';
 const txtSobre=c=>{const h=(c||'#7d3cb5').replace('#','');const r=parseInt(h.substr(0,2),16),g=parseInt(h.substr(2,2),16),b=parseInt(h.substr(4,2),16);return (r*299+g*587+b*114)/1000>150?'#1d1d1b':'#fff'};
@@ -3022,6 +3034,7 @@ const A=llMaps(s.ubic_maps),B=llMaps(s.destino_maps),kv=+s.km>0?+s.km:(A&&B?kmE(
 k=(km1==null?0:km1)+kv,gasto=k*c.t,gan=tot-cm-gasto,pct=gasto>0?gan/gasto*100:0,
 chip=ckClima()?'<span style="background:#e3f2fd;color:#0d47a1;border-radius:20px;padding:3px 10px;font-weight:800;font-size:13px">❄️ Climatizado</span>':'';
 let h='';
+if(!s.practica&&kv<=0){h=`<div style="background:#b26a00;color:#fff;border-radius:12px;padding:7px 10px"><div style="font-size:17px;font-weight:900">⚠️ Ganancia sin calcular</div><div style="font-size:12.5px;opacity:.95">Falta el kilometraje del viaje (el destino no trae punto en el mapa). Cobra $${Math.round(tot)} − comisión $${r2(cm)} = $${r2(tot-cm)} antes de gasolina.</div></div>`}else 
 if(!s.practica&&k>0){const col=ckCol(gan,pct);
 h=`<div style="background:${col};color:#fff;border-radius:12px;padding:7px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px"><div><div style="font-size:20px;font-weight:900">💵 ${gan<0?'Pierdes':'Te quedan'} ≈ $${Math.abs(Math.round(gan))}</div><div style="font-size:12.5px;opacity:.95">${k.toFixed(1)} km en total${km1==null?' (sin contar recoger, calculando…)':''} · gasto ≈ $${Math.round(gasto)} · comisión $${r2(cm)}</div></div><div style="text-align:right;line-height:1.1"><div style="font-size:22px;font-weight:900">${Math.round(pct)}%</div><div style="font-size:12px;font-weight:800">${ckEt(gan,pct)}</div></div></div>`}
 e.innerHTML=(chip?`<div style="margin:0 0 5px">${chip}</div>`:'')+h}
@@ -3581,6 +3594,7 @@ const ex=!!s.expres,fch=ex&&!S.form.id?iso(new Date()):s.fecha,ll=s.llegada||{};
 const EST_TREN=['Palenque','Boca del Cerro','Tenosique','Balancán','El Triunfo','Escárcega','Edzná','San Francisco de Campeche','Tenabo','Hecelchakán','Calkiní','Maxcanú','Mérida','Izamal','Chichén Itzá','Valladolid','Cancún','Puerto Morelos','Playa del Carmen','Tulum','Felipe Carrillo Puerto','Bacalar','Chetumal','Xpujil','Centenario'];
 $('v').innerHTML=`<div class="c fwrap" id="fwrap" oninput="rsmT()" onchange="rsmT()" onclick="rsmT()"><b id="ftit" style="font-size:19px">${S.form.id?'Editar servicio':'Nuevo servicio'}</b>
 ${S.form.id?'':`<button class="s" style="width:100%;margin-top:8px;border:2px dashed var(--mo2);font-weight:800" onclick="pegarPedido()">📋 Pegar pedido de WhatsApp</button>`}
+${S.form.id?'':vipBox()}
 <div class="r tipo" style="margin:10px 0 4px;flex-wrap:nowrap"><button id="t_ex" onclick="setTipo(1)">⚡ EXPRÉS<small>sale ya</small></button><button id="t_pr" onclick="setTipo(0)">🕐 PROGRAMADO<small>otra hora o día</small></button></div>
 ${(()=>{const ir=(S.TSC&&S.TSC.ironman)||{},hoy=hoyIso();const fin=ir.fecha_fin||ir.fecha;if(!(ir.activo&&ir.fecha&&fin>=hoy))return '';return `<button class="s" style="width:100%;margin:4px 0 8px;border:2px solid #8e0f14;background:rgba(142,15,20,.08);font-weight:800;font-size:15px" onclick="ironForm()">🚴 Van Colectiva · ${esc(ir.nombre||'IRONMAN')} · ${esc(ir.fecha||'')} · $${ir.precio_esp||150}/espacio</button>`})()}
 <input type="checkbox" id="expres"${ex?' checked':''} hidden>
