@@ -6,7 +6,7 @@
 const AERX=/aeropuerto|airport|acu[ñn]a\s*ongay/i;window.__E=[];window.addEventListener('error',function(e){__E.push((e.message||'error')+' @'+String(e.filename||'').split('/').pop()+':'+(e.lineno||''))});window.addEventListener('unhandledrejection',function(e){__E.push('promesa: '+((e.reason&&e.reason.message)||e.reason))});
 setTimeout(function(){var d=document.getElementById('app');if(d&&!d.innerHTML.trim()){d.innerHTML='<div style="padding:16px;font-family:sans-serif"><b>⏳ Está tardando en cargar.</b><br>Puede ser la señal de internet. Toca Recargar. Si sigue igual, toma captura y mándala:<pre style="white-space:pre-wrap;color:#c00;font-size:13px">'+(__E.join('\n')||'(sin error)')+'\n'+location.href+'\n'+navigator.userAgent+'</pre><button onclick="location.reload(true)" style="font-size:18px;padding:10px 16px">🔄 Recargar</button></div>'}},15000)</script>
 <script>/* 🔄 Versión: si hay una agenda nueva publicada, se recarga sola (la app de Android y los celulares no se quedan con la vieja) */
-window.APPV='229';(function(){if(location.protocol=='file:')return;async function chk(){try{const r=await fetch('/ver.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j.v||j.v===window.APPV)return;
+window.APPV='230';(function(){if(location.protocol=='file:')return;async function chk(){try{const r=await fetch('/ver.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j.v||j.v===window.APPV)return;
 const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.value)return;if(typeof S!='undefined'&&(S.form||S.ext||S.asg))return;
 /* no se actualiza con un servicio en curso ni con una ventana abierta (ej. el total del servicio): espera a que termine */
 if(typeof S!='undefined'&&S.me&&(S.MJ||[]).some(x=>x.tomado_por==S.me.id&&['en_camino','llego','abordo'].includes(x.estado)))return;if(document.querySelector('.fotov'))return;
@@ -2854,6 +2854,19 @@ const p=per(s.tomado_por);
 if(!p.cuenta_transferencia)return toast('Este taxista no tiene sus datos de transferencia. Agrégalos en Equipo → su perfil → Datos para transferirle');
 const t=saludo()+(c.nombre?' *'+c.nombre+'*':'')+' 🚖\nPara pagar su servicio por transferencia:\n\n'+(+s.costo>0?'💵 Monto: *$'+cobraC(s)+'*\n\n':'')+'🏦 Datos para su transferencia:\n'+p.cuenta_transferencia+'\n\n📸 Al transferir, por favor envíenos la captura del comprobante. ¡Gracias!';
 waCli(c.celular,t,lgDe(s))}
+/* 🚐 Confirmación al cliente de un servicio VIP: va completa en español e inglés (sin traducción automática) */
+function vipMsg(s,p,c){
+const aer=/aeropuert|airport/i.test(s.ubic||''),nm=c.nombre?' *'+c.nombre+'*':'',nmE=c.nombre?' *'+c.nombre+'*':'';
+let f='';try{f=new Date(s.fecha+'T12:00:00').toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})}catch(e){}
+const PG={'Efectivo':'Cash','Tarjeta crédito':'Credit card','Tarjeta débito':'Debit card','Tarjeta':'Card','Transferencia':'Bank transfer'},pgE=PG[s.pago]||s.pago||'';
+const ch=s.tomado_nombre||'',car=p.carro?'\n🚘 *'+p.carro+'*'+(p.placas?' · '+p.placas:''):'',liga=s.token?segLiga(s):'';
+const es=saludo()+nm+' 🚐\n\nSu servicio está confirmado:\n\n📅 *'+dia(s.fecha)+'*\n🕘 Hora: *'+h12(s.hora)+'*\n👤 Chofer: *'+ch+'*'+car+(+s.costo>0?'\n💵 *$'+s.costo+' MXN*'+(s.pago?' · '+s.pago:''):'')
++(aer?'\n\n📍 *Recogida en el aeropuerto*\nSu chofer, *'+ch+'*, lo esperará en la salida de llegadas con un letrero con su nombre. Lo acompañará al estacionamiento del aeropuerto, donde está estacionada la unidad, y lo ayudará con su equipaje (maletas y, en su caso, bolsas de golf).':'')
++(liga?'\n\n📍 Siga su servicio en tiempo real:\n'+liga:'')+'\n\nGracias por su preferencia.';
+const en='Hello'+nmE+' 🚐\n\nYour service is confirmed:\n\n📅 *'+f+'*\n🕘 Time: *'+h12(s.hora)+'*\n👤 Driver: *'+ch+'*'+car.replace(/climatizada/gi,'air-conditioned')+(+s.costo>0?'\n💵 *$'+s.costo+' MXN*'+(pgE?' · '+pgE:''):'')
++(aer?'\n\n📍 *Airport pickup*\nYour driver, *'+ch+'*, will be waiting at the arrivals exit holding a sign with your name. He will walk you to the airport parking lot, where the vehicle is parked, and help you with your luggage (including golf bags, if any).':'')
++(liga?'\n\n📍 Follow your service in real time:\n'+liga:'')+'\n\nThank you for choosing us.';
+return es+'\n\n━━━━━━━━━━\n\n'+en}
 function llego(id,pre){
 const s=byId(id),c=S.C[id];
 if(!c||!c.celular)return faltaCel(id);
@@ -2861,6 +2874,7 @@ if(!s.tomado_taxi)return toast('Aún no tiene taxi asignado');
 const p0=per(s.tomado_por),uv=uniVip(s,p0),p=Object.assign({},p0,{carro:uv.carro,placas:uv.placas});
 const L=[(p.linea?p.linea+' ':'')+s.tomado_taxi],tx='🚕 Taxi: *'+L[0]+'*\n👤 Operador(a): *'+s.tomado_nombre+'*'+(p.carro?'\n🚘 Unidad: *'+p.carro+'*':'')+(p.placas?'\n🔢 Placas: *'+p.placas+'*':'');
 const nm=c.nombre?' *'+c.nombre+'*':'';
+if(pre&&esVip(s))return waCli(c.celular,vipMsg(s,p,c),'es');
 let t;
 if(pre){const minA=s.min_antes||10;t=saludo()+nm+' 🚖\n\nSu servicio'+(s.expres?'':' *programado*')+' está confirmado:\n\n📅 *'+dia(s.fecha)+'*\n🕘 Hora: *'+h12(s.hora)+'*'+(s.expres?'':' (llegada ~*'+h12(llegada(s))+'*)')+'\n🚕 *'+(p.linea?p.linea+' ':'')+s.tomado_taxi+'*\n👤 Chofer: *'+s.tomado_nombre+'*'+(p.carro?'\n🚘 *'+p.carro+'*':'')+(p.placas?'\n🔢 *'+p.placas+'*':'')+(+s.costo>0?'\n💵 *$'+s.costo+'*'+(s.pago?' · '+s.pago:''):'')+(s.pago=='Transferencia'&&p.cuenta_transferencia?'\n\n🏦 Transferencia:\n'+p.cuenta_transferencia+'\n📸 Envíenos su comprobante al transferir.':'')+(s.token?'\n\n📍 Siga su taxi en tiempo real:\n'+segLiga(s):'')+'\n\n¡Gracias por su preferencia!'}
 else{t=saludo()+nm+' 🚖\nSu taxi *'+s.tomado_taxi+'* está en espera 📍'+(s.ubic?' *'+s.ubic+'*':'')+'.\nLo atiende *'+s.tomado_nombre+'*. Cuando esté listo, puede abordar.'}
